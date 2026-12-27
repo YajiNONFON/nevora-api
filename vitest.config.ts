@@ -7,5 +7,8 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
     env: { NODE_ENV: "test" },
+    globalSetup: ["./tests/global-setup.ts"],
+    // Integration tests share one PostgreSQL database: run test files one after the other.
+    fileParallelism: false,
   },
 });

@@ -1,17 +1,31 @@
 import { createApp } from "@/app";
 import { loadEnv } from "@/config/env";
+import { createIdentityModule } from "@/modules/identity/identity.routes";
+import { createTokenVerifierFromEnv } from "@/modules/identity/token-verifier";
+import { createDb } from "@/shared/db/prisma";
 import { createLogger } from "@/shared/logger";
 
 const env = loadEnv();
 const logger = createLogger(env);
-const app = createApp({ env, logger });
+const db = createDb(env.DATABASE_URL as string);
+const identity = createIdentityModule({ db, verify: createTokenVerifierFromEnv(env), env, logger });
+
+const app = createApp({
+  env,
+  logger,
+  readiness: [{ name: "database", run: async () => void (await db.$queryRaw`SELECT 1`) }],
+  modules: [identity.router],
+});
 
 const server = app.listen(env.PORT, () => logger.info({ port: env.PORT, env: env.NODE_ENV }, "nevora-api listening"));
 
-/** Render sends SIGTERM on every deploy: finish in-flight requests, then exit. */
+/** Render sends SIGTERM on every deploy: finish in-flight requests, then close the database and exit. */
 function shutdown(signal: string) {
   logger.info({ signal }, "shutting down");
-  server.close((error) => process.exit(error ? 1 : 0));
+  server.close(async (error) => {
+    await db.$disconnect();
+    process.exit(error ? 1 : 0);
+  });
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"));
