@@ -1,0 +1,22 @@
+# Modules and order of delivery
+
+NEVORA is a modular monolith: one deployable API, modules separated by responsibility.
+Modules are built one after the other. A module starts only when the ones it depends on are merged.
+
+| ID | Module | Depends on | Status |
+| --- | --- | --- | --- |
+| M00 | Foundation: config, errors, logger, validation, pagination, safe helpers | none | done |
+| M01 | Identity and access: Supabase JWT, roles, permissions | M00 | next |
+| M02 | Store settings | M01 | |
+| M03 | Catalog | M02 | |
+| M04 | Inventory | M02, M03 | |
+| M05 | Cart and checkout | M02 to M04 | |
+| M06 | Customers | M01, M02 | |
+| M07 | Orders | M02 to M06 | |
+| M08 | Payments | M07 | |
+| M09 | Delivery and pickup | M07, M08 | |
+| M10 | Promotions | M02, M03, M05 | |
+| M11 | Notifications | M07 to M09 | |
+| M12 | Analytics and finance | M03 to M11 | |
+| M13 | Storefront and SEO settings | M02, M03 | |
+| M14 | Audit and operations | M00 and module events | |
