@@ -3,7 +3,7 @@
 REST API of NÉVORA, a cosmetics shop for Benin (prices in integer XOF, French messages).
 It is the single authority for prices, stock, orders, payments and delivery. The storefront (`nevora-web`) and the merchant dashboard (`nevora-dashboard`) only display and send requests.
 
-**Stack:** Node.js 22, Express 5, TypeScript, Zod, Pino, Vitest + Supertest. PostgreSQL (Supabase) with Prisma from M01.
+**Stack:** Node.js 22, Express 5, TypeScript, Zod, Pino, Vitest + Supertest. PostgreSQL (Supabase) with Prisma 7, Supabase Auth.
 
 ## Run it
 
@@ -30,8 +30,10 @@ See `.env.example`. The process refuses to start if a variable is invalid.
 - `docs/architecture/modules.md`: the modules and their order
 - `docs/architecture/conventions.md`: URLs, responses, errors, pagination, money
 - `docs/architecture/decisions/`: decisions and their reasons
+- `docs/runbooks/supabase-setup.md`: creating the Supabase project and the environment variables
+- `src/modules/identity/README.md`: roles, permissions and team routes
 - `src/contract/`: the data contract shared with the two front-ends
 
 ## Status
 
-M00 Foundation is done. Next: M01 Identity and access.
+M00 Foundation is done. M01 Identity and access is in review. Next: M02 Store settings.
