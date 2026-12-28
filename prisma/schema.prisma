@@ -89,3 +89,95 @@ model StoreSettings {
 
   @@map("store_settings")
 }
+
+// M03 Catalog ------------------------------------------------------------------------------------------
+
+/// draft: being prepared. active: on sale (only active products can be bought). archived: withdrawn, kept for history.
+enum ProductStatus {
+  draft
+  active
+  archived
+}
+
+enum ProductBadge {
+  bestseller
+  new
+  promo
+  preorder
+}
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  /// URL part, unique, lowercase, no accents.
+  slug      String    @unique
+  name      String
+  position  Int       @default(0)
+  active    Boolean   @default(true)
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("categories")
+}
+
+model Product {
+  id             String           @id @default(uuid()) @db.Uuid
+  /// URL part on the storefront, unique, lowercase, no accents.
+  slug           String           @unique
+  name           String
+  /// Short line under the name, e.g. "Sérum éclat 30 ml".
+  descriptor     String           @default("")
+  description    String           @default("")
+  categoryId     String           @db.Uuid
+  category       Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  status         ProductStatus    @default(draft)
+  /// Selling price, integer XOF. A variant may set its own.
+  price          Int
+  /// Price before a discount, integer XOF. Must be higher than the price when set.
+  compareAtPrice Int?
+  /// Average landed unit cost, integer XOF. Private: never sent to the storefront.
+  cost           Int              @default(0)
+  badges         ProductBadge[]   @default([])
+  /// First time the product went on sale. Drives the "new arrivals" ordering.
+  publishedAt    DateTime?
+  variants       ProductVariant[]
+  images         ProductImage[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([categoryId])
+  @@index([status])
+  @@map("products")
+}
+
+/// What is actually sold and stocked. A product without options has one variant labelled "Standard".
+model ProductVariant {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Unique in the whole installation, upper case.
+  sku       String   @unique
+  label     String   @default("Standard")
+  /// Own selling price, integer XOF. Empty means the product price.
+  price     Int?
+  position  Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String  @id @default(uuid()) @db.Uuid
+  productId String  @db.Uuid
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String  @default("")
+  /// 0 is the cover.
+  position  Int
+
+  @@index([productId])
+  @@map("product_images")
+}

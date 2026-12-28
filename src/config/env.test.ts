@@ -20,8 +20,17 @@ describe("loadEnv", () => {
 
   it("requires the database and Supabase outside of tests", () => {
     expect(() => loadEnv({ NODE_ENV: "production" })).toThrow(/DATABASE_URL.*SUPABASE_URL|SUPABASE_URL/);
-    const env = loadEnv({ NODE_ENV: "production", DATABASE_URL: "postgresql://u:p@h:5432/db", SUPABASE_URL: "https://abc.supabase.co", BOOTSTRAP_OWNER_EMAIL: "owner@example.com" });
+    const env = loadEnv({ NODE_ENV: "production", DATABASE_URL: "postgresql://u:p@h:5432/db", SUPABASE_URL: "https://abc.supabase.co", CLOUDINARY_CLOUD_NAME: "demo-shop", BOOTSTRAP_OWNER_EMAIL: "owner@example.com" });
     expect(env.BOOTSTRAP_OWNER_EMAIL).toBe("owner@example.com");
+  });
+
+  it("requires the Cloudinary cloud name outside of tests, and the API key and secret together", () => {
+    const production = { NODE_ENV: "production", DATABASE_URL: "postgresql://u:p@h:5432/db", SUPABASE_URL: "https://abc.supabase.co" };
+    expect(() => loadEnv(production)).toThrow(/CLOUDINARY_CLOUD_NAME/);
+    expect(() => loadEnv({ ...production, CLOUDINARY_CLOUD_NAME: "demo-shop" })).not.toThrow();
+    expect(() => loadEnv({ ...production, CLOUDINARY_CLOUD_NAME: "demo-shop", CLOUDINARY_API_KEY: "123456789012345" })).toThrow(/CLOUDINARY_API_SECRET/);
+    expect(() => loadEnv({ ...production, CLOUDINARY_CLOUD_NAME: "demo-shop", CLOUDINARY_API_KEY: "123456789012345", CLOUDINARY_API_SECRET: "very-secret-value" })).not.toThrow();
+    expect(() => loadEnv({ NODE_ENV: "test", CLOUDINARY_CLOUD_NAME: "bad name!" })).toThrow(/CLOUDINARY_CLOUD_NAME/);
   });
 
   it("treats an empty value as not set", () => {

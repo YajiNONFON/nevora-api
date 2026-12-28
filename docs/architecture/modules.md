@@ -7,8 +7,8 @@ Modules are built one after the other. A module starts only when the ones it dep
 | --- | --- | --- | --- |
 | M00 | Foundation: config, errors, logger, validation, pagination, safe helpers | none | done |
 | M01 | Identity and access: Supabase JWT, roles, permissions | M00 | done |
-| M02 | Store settings: identity, regional, journeys, payment methods and accounts | M01 | in review |
-| M03 | Catalog | M02 | |
+| M02 | Store settings: identity, regional, journeys, payment methods and accounts | M01 | done |
+| M03 | Catalog: categories, products, variants, photos, publication | M02 | in review |
 | M04 | Inventory | M02, M03 | |
 | M05 | Cart and checkout | M02 to M04 | |
 | M06 | Customers | M01, M02 | |

@@ -57,7 +57,7 @@ describe("first owner", () => {
     const res = await request(app).get("/api/v1/me").set("Authorization", await owner());
     expect(res.status).toBe(200);
     expect(meViewSchema.parse(res.body.data)).toMatchObject({ email: OWNER_EMAIL, role: "OWNER", roleLabel: "Propriétaire", active: true, joined: true });
-    expect(res.body.data.permissions).toEqual(["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "settings:edit", "settings:payment-accounts", "team:manage"]);
+    expect(res.body.data.permissions).toEqual(["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "catalog:edit", "settings:edit", "settings:payment-accounts", "team:manage"]);
   });
 
   it("is created only once", async () => {

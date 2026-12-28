@@ -26,12 +26,31 @@ const schema = z
     SUPABASE_URL: z.url().optional(),
     /** Only for projects still on the legacy shared JWT secret (HS256). Leave empty with the newer signing keys. */
     SUPABASE_JWT_SECRET: z.string().min(16).optional(),
+    /** Extra hosts allowed for product image URLs, comma-separated (e.g. another CDN). Cloudinary is allowed through CLOUDINARY_CLOUD_NAME. */
+    IMAGE_HOSTS: z
+      .string()
+      .default("")
+      .transform((value) =>
+        value
+          .split(",")
+          .map((host) => host.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.string().regex(/^[a-z0-9.-]+$/, "Nom d’hôte attendu, sans https://"))),
+    /** Product photos live on Cloudinary; the database only keeps their addresses. The cloud name is not a secret. */
+    CLOUDINARY_CLOUD_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/, "Nom de cloud Cloudinary attendu (lettres, chiffres, tiret).").optional(),
+    /** Needed to sign photo uploads. Set them in Render only, never in the repository. */
+    CLOUDINARY_API_KEY: z.string().regex(/^\d{6,20}$/, "Clé d’API Cloudinary attendue (chiffres).").optional(),
+    CLOUDINARY_API_SECRET: z.string().min(10).optional(),
     /** The first person who signs in with this e-mail becomes the OWNER, but only while the team is empty. */
     BOOTSTRAP_OWNER_EMAIL: z.email().optional(),
   })
   .superRefine((env, ctx) => {
+    if (Boolean(env.CLOUDINARY_API_KEY) !== Boolean(env.CLOUDINARY_API_SECRET)) {
+      ctx.addIssue({ code: "custom", path: ["CLOUDINARY_API_SECRET"], message: "Renseignez CLOUDINARY_API_KEY et CLOUDINARY_API_SECRET ensemble." });
+    }
     if (env.NODE_ENV === "test") return;
-    for (const key of ["DATABASE_URL", "SUPABASE_URL"] as const) {
+    for (const key of ["DATABASE_URL", "SUPABASE_URL", "CLOUDINARY_CLOUD_NAME"] as const) {
       if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "Obligatoire en dehors des tests." });
     }
   });
