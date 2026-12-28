@@ -26,14 +26,18 @@ Changing the database: edit `prisma/schema.prisma`, run `pnpm prisma migrate dev
 
 ```
 src/modules/<name>/
-  <name>.routes.ts       route declarations
+  <name>.routes.ts       route declarations only
   <name>.controller.ts   HTTP only, no business rule
   <name>.service.ts      use cases and transactions
   <name>.repository.ts   Prisma queries
+  <name>.module.ts       composition of the module
   <name>.dto.ts          Zod schemas for input and output
-  domain/                pure rules, errors, state machines
-  tests/                 unit (rules) and integration (routes + database)
+  <name>.types.ts        application types
+  domain/                <name>.entity.ts, .rules.ts, .errors.ts (+ .events.ts, .state-machine.ts when needed)
+  tests/                 <name>.unit.test.ts, <name>.integration.test.ts, <name>.fixtures.ts
   README.md              scope, routes, rules, dependencies
+
+Shared test helpers (test database, token signing) live in the root `tests/support/`.
 ```
 
 Do not create empty folders or abstractions that have no use yet.

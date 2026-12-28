@@ -11,6 +11,32 @@ Who is calling, and what may they do. Depends on M00.
 
 Customers sign in with the same Supabase project but are not team members: they pass `authenticate` and never `requireStaff`. Their profiles belong to M06.
 
+## Structure
+
+```
+identity.module.ts        composition: builds the layers, exports authenticate / requireStaff
+identity.routes.ts        route declarations
+identity.controller.ts    HTTP only
+identity.service.ts       use cases (resolve staff, invite, update member)
+identity.repository.ts    Prisma access and the team lock; no rule
+identity.dto.ts           Zod input schemas and output shapes
+identity.types.ts         application types
+identity.mappers.ts       entity → API view
+identity.middleware.ts    authenticate, requireStaff
+identity.token-verifier.ts  Supabase token verification
+domain/
+  staff.entity.ts         StaffMember and its transitions
+  staff.rules.ts          pure rules (self-change, last owner, invitation, bootstrap)
+  staff.permissions.ts    roles and permission matrix
+  staff.errors.ts         business errors
+tests/
+  identity.unit.test.ts         rules, permissions, entity, token verifier
+  identity.integration.test.ts  routes + service + PostgreSQL
+  identity.fixtures.ts          shared helpers for the tests above
+```
+
+No state machine and no events: this module has neither.
+
 ## Routes (`/api/v1`)
 
 | Method and path | Who | Purpose |
@@ -39,4 +65,4 @@ router.get("/orders", identity.authenticate, identity.requireStaff("orders:view"
 
 ## Tests
 
-`pnpm test`: unit tests for permissions, team rules and the token verifier; integration tests (real PostgreSQL) for every route.
+`pnpm test`: unit tests for the rules, permissions, entity and token verifier; integration tests (real PostgreSQL) for every route. Helpers shared by all modules (test database, signing keys) are in the root `tests/support/`.

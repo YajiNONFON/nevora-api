@@ -2,7 +2,8 @@ import type { Request, Response } from "express";
 import { UnauthenticatedError } from "@/shared/errors";
 import { ok } from "@/shared/http/response";
 import type { InviteInput, UpdateMemberInput } from "./identity.dto";
-import { toMe, type IdentityService } from "./identity.service";
+import { toMe } from "./identity.mappers";
+import type { IdentityService } from "./identity.service";
 
 /** HTTP only: read the request, call the service, shape the response. */
 export class IdentityController {

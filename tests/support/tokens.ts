@@ -1,5 +1,5 @@
 import { SignJWT, exportJWK, generateKeyPair, type CryptoKey } from "jose";
-import { createTokenVerifier, type TokenVerifier } from "@/modules/identity/token-verifier";
+import { createTokenVerifier, type TokenVerifier } from "@/modules/identity/identity.token-verifier";
 
 export const ISSUER = "https://test.supabase.co/auth/v1";
 
