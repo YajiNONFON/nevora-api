@@ -1,7 +1,7 @@
 import { createApp } from "@/app";
 import { loadEnv } from "@/config/env";
-import { createIdentityModule } from "@/modules/identity/identity.routes";
-import { createTokenVerifierFromEnv } from "@/modules/identity/token-verifier";
+import { createIdentityModule } from "@/modules/identity/identity.module";
+import { createTokenVerifierFromEnv } from "@/modules/identity/identity.token-verifier";
 import { createDb } from "@/shared/db/prisma";
 import { createLogger } from "@/shared/logger";
 

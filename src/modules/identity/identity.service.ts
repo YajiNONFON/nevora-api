@@ -1,29 +1,23 @@
 import type { Logger } from "pino";
-import { ConflictError, NotFoundError } from "@/shared/errors";
-import { can, permissionsOf, roleLabels, type Permission } from "./domain/permissions";
-import { assertNotSelfElevation, assertOwnerRemains, nameFromEmail, normalizeEmail } from "./domain/team.rules";
+import { linkToAccount, recordLogin, type StaffMember } from "./domain/staff.entity";
+import { MemberAlreadyExistsError, MemberNotFoundError } from "./domain/staff.errors";
+import { can, type Permission } from "./domain/staff.permissions";
+import {
+  assertNotSelfChange,
+  assertOwnerRemains,
+  canAcceptInvitation,
+  canBootstrapOwner,
+  nameFromEmail,
+  normalizeEmail,
+  shouldRefreshLastLogin,
+} from "./domain/staff.rules";
 import type { InviteInput, UpdateMemberInput } from "./identity.dto";
+import { toView } from "./identity.mappers";
 import { isUniqueViolation, type IdentityRepository } from "./identity.repository";
-import type { MeView, StaffMember, StaffView } from "./identity.types";
-import type { AccessIdentity } from "./token-verifier";
+import type { AccessIdentity } from "./identity.token-verifier";
+import type { StaffView } from "./identity.types";
 
-/** `lastLoginAt` is refreshed at most this often, so a busy dashboard does not write on every request. */
-const LAST_LOGIN_REFRESH_MS = 5 * 60_000;
-
-export const toView = (member: StaffMember): StaffView => ({
-  id: member.id,
-  email: member.email,
-  name: member.name,
-  role: member.role,
-  roleLabel: roleLabels[member.role],
-  active: member.active,
-  joined: member.authUserId !== null,
-  lastLoginAt: member.lastLoginAt?.toISOString() ?? null,
-  createdAt: member.createdAt.toISOString(),
-});
-
-export const toMe = (member: StaffMember): MeView => ({ ...toView(member), permissions: [...permissionsOf(member.role)] });
-
+/** Use cases of the identity module. Orchestrates the repository and the domain rules; holds no rule of its own. */
 export class IdentityService {
   constructor(
     private readonly repo: IdentityRepository,
@@ -37,45 +31,44 @@ export class IdentityService {
   /**
    * Turns a verified identity into a team member, or null when the person is not on the team.
    *  1. Known account: use it (refused when deactivated).
-   *  2. Invited by e-mail and never signed in: link the invitation to this account.
-   *  3. First ever sign-in of BOOTSTRAP_OWNER_EMAIL while the team is empty: become OWNER.
+   *  2. Invited by e-mail and never signed in: bind the invitation to this account.
+   *  3. First sign-in of the bootstrap e-mail while the team is empty: become OWNER.
    */
   async resolveStaff(identity: AccessIdentity): Promise<StaffMember | null> {
     const now = this.now();
+
     const known = await this.repo.findByAuthUserId(identity.userId);
     if (known) {
       if (!known.active) return null;
-      if (!known.lastLoginAt || now.getTime() - known.lastLoginAt.getTime() > LAST_LOGIN_REFRESH_MS) {
-        await this.repo.touchLastLogin(known.id, now);
-        return { ...known, lastLoginAt: now };
-      }
-      return known;
+      if (!shouldRefreshLastLogin(known.lastLoginAt, now)) return known;
+      await this.repo.touchLastLogin(known.id, now);
+      return recordLogin(known, now);
     }
 
     const invited = await this.repo.findByEmail(identity.email);
     if (invited) {
-      if (!invited.active || invited.authUserId !== null) return null;
-      if (await this.repo.linkAuthUser(invited.id, identity.userId, now)) {
-        this.options.logger.info({ staffId: invited.id }, "invitation accepted");
-        return { ...invited, authUserId: identity.userId, lastLoginAt: now };
-      }
-      return null;
+      if (!canAcceptInvitation(invited)) return null;
+      if (!(await this.repo.linkAuthUser(invited.id, identity.userId, now))) return null;
+      this.options.logger.info({ staffId: invited.id }, "invitation accepted");
+      return linkToAccount(invited, identity.userId, now);
     }
 
-    if (this.options.bootstrapOwnerEmail && identity.email === this.options.bootstrapOwnerEmail.toLowerCase()) {
-      try {
-        const owner = await this.repo.bootstrapOwner(
-          { authUserId: identity.userId, email: identity.email, name: identity.name ?? nameFromEmail(identity.email) },
-          now,
-        );
-        if (owner) this.options.logger.warn({ staffId: owner.id }, "first owner created from BOOTSTRAP_OWNER_EMAIL");
-        return owner;
-      } catch (error) {
-        if (isUniqueViolation(error)) return null;
-        throw error;
-      }
+    return this.bootstrapOwner(identity, now);
+  }
+
+  private async bootstrapOwner(identity: AccessIdentity, now: Date): Promise<StaffMember | null> {
+    const bootstrapEmail = this.options.bootstrapOwnerEmail;
+    try {
+      const owner = await this.repo.inTeamLock(async (tx) => {
+        if (!canBootstrapOwner({ email: identity.email, bootstrapEmail, teamSize: await tx.count() })) return null;
+        return tx.create({ authUserId: identity.userId, email: identity.email, name: identity.name ?? nameFromEmail(identity.email), role: "OWNER", lastLoginAt: now });
+      });
+      if (owner) this.options.logger.warn({ staffId: owner.id }, "first owner created from BOOTSTRAP_OWNER_EMAIL");
+      return owner;
+    } catch (error) {
+      if (isUniqueViolation(error)) return null;
+      throw error;
     }
-    return null;
   }
 
   has(member: StaffMember, permission: Permission): boolean {
@@ -87,26 +80,29 @@ export class IdentityService {
   }
 
   async invite(input: InviteInput, actor: StaffMember): Promise<StaffView> {
-    const email = normalizeEmail(input.email);
     try {
-      const created = await this.repo.create({ email, name: input.name, role: input.role, invitedById: actor.id });
+      const created = await this.repo.create({ email: normalizeEmail(input.email), name: input.name, role: input.role, invitedById: actor.id });
       this.options.logger.info({ staffId: created.id, by: actor.id, role: created.role }, "team member invited");
       return toView(created);
     } catch (error) {
-      if (isUniqueViolation(error)) throw new ConflictError("Cette adresse e-mail fait déjà partie de l’équipe.");
+      if (isUniqueViolation(error)) throw new MemberAlreadyExistsError();
       throw error;
     }
   }
 
   async updateMember(id: string, input: UpdateMemberInput, actor: StaffMember): Promise<StaffView> {
-    assertNotSelfElevation(actor.id, id, input);
+    assertNotSelfChange(actor.id, id, input);
     const data = {
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.role !== undefined ? { role: input.role } : {}),
       ...(input.active !== undefined ? { active: input.active } : {}),
     };
-    const updated = await this.repo.updateMember(id, data, assertOwnerRemains);
-    if (!updated) throw new NotFoundError("Membre introuvable.");
+    const updated = await this.repo.inTeamLock(async (tx) => {
+      if (!(await tx.findById(id))) throw new MemberNotFoundError();
+      const member = await tx.update(id, data);
+      assertOwnerRemains(await tx.countActiveOwners());
+      return member;
+    });
     this.options.logger.info({ staffId: id, by: actor.id, change: Object.keys(data) }, "team member updated");
     return toView(updated);
   }

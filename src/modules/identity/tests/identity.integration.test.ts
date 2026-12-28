@@ -1,26 +1,23 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "@/app";
-import { loadEnv } from "@/config/env";
-import { assertOwnerRemains } from "@/modules/identity/domain/team.rules";
-import { IdentityRepository } from "@/modules/identity/identity.repository";
-import { createIdentityModule } from "@/modules/identity/identity.routes";
-import { BusinessRuleError } from "@/shared/errors";
 import { createDb, type Db } from "@/shared/db/prisma";
-import { createLogger } from "@/shared/logger";
-import { TEST_DATABASE_URL } from "./helpers/test-db";
-import { createTestKeys, uuid, type TestKeys } from "./helpers/tokens";
-
-const OWNER_EMAIL = "owner@nevora.test";
-const env = loadEnv({ NODE_ENV: "test", BOOTSTRAP_OWNER_EMAIL: OWNER_EMAIL });
-const logger = createLogger(env);
+import { BusinessRuleError } from "@/shared/errors";
+import { TEST_DATABASE_URL } from "../../../../tests/support/test-db";
+import { createTestKeys, uuid, type TestKeys } from "../../../../tests/support/tokens";
+import { assertOwnerRemains } from "../domain/staff.rules";
+import { meViewSchema, staffViewSchema } from "../identity.dto";
+import { createIdentityModule } from "../identity.module";
+import { IdentityRepository } from "../identity.repository";
+import { OWNER_EMAIL, bearerFor, env, inviteMember, logger, ownerBearer, type Role } from "./identity.fixtures";
 
 let db: Db;
 let keys: TestKeys;
 let app: ReturnType<typeof createApp>;
 
-const bearer = async (n: number, email: string) => `Bearer ${await keys.sign({ sub: uuid(n), email })}`;
-const owner = () => bearer(1, OWNER_EMAIL);
+const bearer = (n: number, email: string) => bearerFor(keys, n, email);
+const owner = () => ownerBearer(keys);
+const invite = (email: string, role: Role, name?: string) => inviteMember(app, keys, email, role, name);
 
 beforeAll(async () => {
   db = createDb(TEST_DATABASE_URL);
@@ -36,13 +33,6 @@ beforeEach(async () => {
 afterAll(async () => {
   await db.$disconnect();
 });
-
-/** Signs the owner in (creating the account) and invites someone, returning the invitation. */
-async function invite(email: string, role: "OWNER" | "MANAGER" | "PREPARER", name = "Invité") {
-  const res = await request(app).post("/api/v1/team").set("Authorization", await owner()).send({ email, name, role });
-  expect(res.status).toBe(201);
-  return res.body.data as { id: string };
-}
 
 describe("authentication", () => {
   it("refuses a missing, malformed or expired token", async () => {
@@ -66,7 +56,7 @@ describe("first owner", () => {
   it("is created when BOOTSTRAP_OWNER_EMAIL signs in on an empty team", async () => {
     const res = await request(app).get("/api/v1/me").set("Authorization", await owner());
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ email: OWNER_EMAIL, role: "OWNER", roleLabel: "Propriétaire", active: true, joined: true });
+    expect(meViewSchema.parse(res.body.data)).toMatchObject({ email: OWNER_EMAIL, role: "OWNER", roleLabel: "Propriétaire", active: true, joined: true });
     expect(res.body.data.permissions).toEqual(["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "team:manage"]);
   });
 
@@ -95,6 +85,7 @@ describe("team invitations", () => {
   it("links an invitation to the account that signs in with the same e-mail", async () => {
     await invite("Awa.Koffi@Example.com", "MANAGER", "Awa Koffi");
     const before = await request(app).get("/api/v1/team").set("Authorization", await owner());
+    for (const row of before.body.data) staffViewSchema.parse(row);
     expect(before.body.data.find((m: { email: string }) => m.email === "awa.koffi@example.com")).toMatchObject({ joined: false, role: "MANAGER" });
 
     const me = await request(app).get("/api/v1/me").set("Authorization", await bearer(2, "awa.koffi@example.com"));
@@ -179,10 +170,12 @@ describe("changing a member", () => {
     const a = await db.staffUser.create({ data: { email: "a@example.com", name: "A", role: "OWNER" } });
     const b = await db.staffUser.create({ data: { email: "b@example.com", name: "B", role: "OWNER" } });
     const repo = new IdentityRepository(db);
-    const results = await Promise.allSettled([
-      repo.updateMember(a.id, { active: false }, assertOwnerRemains),
-      repo.updateMember(b.id, { active: false }, assertOwnerRemains),
-    ]);
+    const deactivate = (id: string) =>
+      repo.inTeamLock(async (tx) => {
+        await tx.update(id, { active: false });
+        assertOwnerRemains(await tx.countActiveOwners());
+      });
+    const results = await Promise.allSettled([deactivate(a.id), deactivate(b.id)]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
     expect(rejected.reason).toBeInstanceOf(BusinessRuleError);

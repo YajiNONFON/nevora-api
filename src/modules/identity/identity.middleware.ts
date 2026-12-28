@@ -1,9 +1,10 @@
 import type { RequestHandler } from "express";
 import { ForbiddenError, UnauthenticatedError } from "@/shared/errors";
-import type { Permission } from "./domain/permissions";
+import type { StaffMember } from "./domain/staff.entity";
+import { NotOnTeamError } from "./domain/staff.errors";
+import type { Permission } from "./domain/staff.permissions";
 import type { IdentityService } from "./identity.service";
-import type { StaffMember } from "./identity.types";
-import type { AccessIdentity, TokenVerifier } from "./token-verifier";
+import type { AccessIdentity, TokenVerifier } from "./identity.token-verifier";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -36,9 +37,20 @@ export function requireStaff(service: IdentityService, permission?: Permission):
   return async (req, _res, next) => {
     if (!req.auth) throw new UnauthenticatedError();
     const staff = await service.resolveStaff(req.auth);
-    if (!staff) throw new ForbiddenError("Accès réservé à l’équipe de la boutique.");
+    if (!staff) throw new NotOnTeamError();
     if (permission && !service.has(staff, permission)) throw new ForbiddenError();
     req.staff = staff;
     next();
   };
+}
+
+export interface IdentityGuards {
+  /** Requires a valid Supabase access token. */
+  authenticate: RequestHandler;
+  /** Requires an active team member, holding `permission` when one is given. */
+  requireStaff: (permission?: Permission) => RequestHandler;
+}
+
+export function createGuards(verify: TokenVerifier, service: IdentityService): IdentityGuards {
+  return { authenticate: authenticate(verify), requireStaff: (permission) => requireStaff(service, permission) };
 }

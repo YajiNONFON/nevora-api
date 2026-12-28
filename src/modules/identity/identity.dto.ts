@@ -1,7 +1,9 @@
 import { z } from "zod";
-import { ROLES } from "./domain/permissions";
+import { PERMISSIONS, ROLES } from "./domain/staff.permissions";
 
 const name = z.string().trim().min(2).max(80);
+
+/* Input ------------------------------------------------------------------------------------------------ */
 
 export const inviteBody = z.object({
   email: z.email().max(160).transform((v) => v.trim().toLowerCase()),
@@ -17,3 +19,19 @@ export const memberParams = z.object({ id: z.uuid() });
 
 export type InviteInput = z.infer<typeof inviteBody>;
 export type UpdateMemberInput = z.infer<typeof updateMemberBody>;
+
+/* Output ----------------------------------------------------------------------------------------------- */
+
+export const staffViewSchema = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  name: z.string(),
+  role: z.enum(ROLES),
+  roleLabel: z.string(),
+  active: z.boolean(),
+  joined: z.boolean(),
+  lastLoginAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export const meViewSchema = staffViewSchema.extend({ permissions: z.array(z.enum(PERMISSIONS)) });
