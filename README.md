@@ -32,8 +32,9 @@ See `.env.example`. The process refuses to start if a variable is invalid.
 - `docs/architecture/decisions/`: decisions and their reasons
 - `docs/runbooks/supabase-setup.md`: creating the Supabase project and the environment variables
 - `src/modules/identity/README.md`: roles, permissions and team routes
+- `src/modules/store-settings/README.md`: shop identity, regional settings, checkout journeys, payment methods
 - `src/contract/`: the data contract shared with the two front-ends
 
 ## Status
 
-M00 Foundation is done. M01 Identity and access is in review. Next: M02 Store settings.
+M00 Foundation and M01 Identity and access are done. M02 Store settings is in review. Next: M03 Catalog.

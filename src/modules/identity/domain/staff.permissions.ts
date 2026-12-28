@@ -6,7 +6,7 @@
 export const ROLES = ["OWNER", "MANAGER", "PREPARER"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const PERMISSIONS = ["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "team:manage"] as const;
+export const PERMISSIONS = ["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "settings:edit", "settings:payment-accounts", "team:manage"] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export const roleLabels: Record<Role, string> = {
@@ -20,12 +20,14 @@ export const permissionLabels: Record<Permission, string> = {
   "payments:confirm": "Confirmer les paiements",
   "stock:edit": "Modifier le stock",
   "pricing:edit": "Modifier les prix et promotions",
+  "settings:edit": "Modifier les paramètres de la boutique",
+  "settings:payment-accounts": "Modifier les numéros Mobile Money de réception",
   "team:manage": "Gérer l’équipe et les rôles",
 };
 
 const matrix: Record<Role, readonly Permission[]> = {
   OWNER: PERMISSIONS,
-  MANAGER: ["orders:view", "payments:confirm", "stock:edit", "pricing:edit"],
+  MANAGER: ["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "settings:edit"],
   PREPARER: ["orders:view"],
 };
 

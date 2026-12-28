@@ -9,7 +9,7 @@ datasource db {
 
 // M01 Identity and access ------------------------------------------------------------------------------
 
-/// Roles of the shop team. What each role may do is defined in code (src/modules/identity/domain/permissions.ts).
+/// Roles of the shop team. What each role may do is defined in code (src/modules/identity/domain/staff.permissions.ts).
 enum StaffRole {
   OWNER
   MANAGER
@@ -29,9 +29,63 @@ model StaffUser {
   invitedById String?   @db.Uuid
   invitedBy   StaffUser?  @relation("StaffInvitations", fields: [invitedById], references: [id], onDelete: SetNull)
   invited     StaffUser[] @relation("StaffInvitations")
+  settingsUpdates StoreSettings[] @relation("StoreSettingsUpdatedBy")
   lastLoginAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
   @@map("staff_users")
+}
+
+// M02 Store settings -----------------------------------------------------------------------------------
+
+/// The configuration of the one shop. There is exactly one row: id is always 1 (enforced by a CHECK in the migration).
+/// Zones, pickup points and couriers belong to M09 (delivery and pickup), not here.
+model StoreSettings {
+  id                  Int      @id @default(1)
+
+  // Identity
+  name                String
+  tagline             String   @default("")
+  description         String   @default("")
+  email               String   @default("")
+  phone               String   @default("")
+  whatsapp            String?
+  address             String   @default("")
+  logoUrl             String?
+  primaryColor        String   @default("#2557d6")
+  /// Custom domain of the storefront, without scheme (e.g. "boutique.example.com").
+  domain              String?
+
+  // Regional. Currency (XOF) and locale (fr-BJ) are fixed by the product; dates are stored in UTC and shown in this zone.
+  timezone            String   @default("Africa/Porto-Novo")
+
+  // Checkout journeys (contract: ShopSettings.checkoutModes). A fresh shop sells nothing until the owner turns one on.
+  modePrepaid         Boolean  @default(false)
+  modePickup          Boolean  @default(false)
+  modePayOnDelivery   Boolean  @default(false)
+  pickupReservationHours Int   @default(48)
+  pickupPayOnline     Boolean  @default(true)
+  pickupPayAtPickup   Boolean  @default(true)
+  pickupDepositPercent Int     @default(30)
+  confirmWithoutFee   Boolean  @default(false)
+
+  // Payment methods and the Mobile Money accounts customers pay to
+  methodMtnMomo       Boolean  @default(false)
+  methodMoovMoney     Boolean  @default(false)
+  methodCash          Boolean  @default(false)
+  mtnNumber           String   @default("")
+  mtnHolder           String   @default("")
+  moovNumber          String   @default("")
+  moovHolder          String   @default("")
+
+  /// Margin wanted on selling price, in percent. Used to suggest a minimum price.
+  targetMargin        Int      @default(40)
+
+  updatedById         String?  @db.Uuid
+  updatedBy           StaffUser? @relation("StoreSettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("store_settings")
 }

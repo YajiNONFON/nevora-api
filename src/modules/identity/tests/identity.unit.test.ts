@@ -40,7 +40,13 @@ describe("permissions", () => {
   });
 
   it("lets the manager run the shop but not the team", () => {
-    for (const permission of ["orders:view", "payments:confirm", "stock:edit", "pricing:edit"] as const) expect(can("MANAGER", permission)).toBe(true);
+    for (const permission of ["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "settings:edit"] as const) expect(can("MANAGER", permission)).toBe(true);
+  });
+
+  it("keeps the Mobile Money receiving numbers for the owner only", () => {
+    expect(can("OWNER", "settings:payment-accounts")).toBe(true);
+    expect(can("MANAGER", "settings:payment-accounts")).toBe(false);
+    expect(can("PREPARER", "settings:edit")).toBe(false);
   });
 
   it("lets the preparer only see orders", () => {
