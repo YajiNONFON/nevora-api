@@ -60,6 +60,22 @@ describe("first owner", () => {
     expect(res.body.data.permissions).toEqual(["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "catalog:edit", "settings:edit", "settings:payment-accounts", "team:manage"]);
   });
 
+  it("answers every request of the owner's very first login, even when they arrive together", async () => {
+    const header = await owner();
+    const results = await Promise.all(Array.from({ length: 8 }, () => request(app).get("/api/v1/me").set("Authorization", header)));
+    expect(results.map((res) => res.status)).toEqual(Array(8).fill(200));
+    expect(await db.staffUser.count()).toBe(1);
+  });
+
+  it("answers every request of an invited person's very first login, and still refuses another account with the same e-mail", async () => {
+    await invite("manager@nevora.test", "MANAGER");
+    const header = await bearer(2, "manager@nevora.test");
+    const results = await Promise.all(Array.from({ length: 8 }, () => request(app).get("/api/v1/me").set("Authorization", header)));
+    expect(results.map((res) => res.status)).toEqual(Array(8).fill(200));
+    const intruder = await request(app).get("/api/v1/me").set("Authorization", await bearer(7, "manager@nevora.test"));
+    expect(intruder.status).toBe(403);
+  });
+
   it("is created only once", async () => {
     await request(app).get("/api/v1/me").set("Authorization", await owner());
     const again = await request(app).get("/api/v1/me").set("Authorization", await bearer(2, OWNER_EMAIL));

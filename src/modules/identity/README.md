@@ -56,6 +56,7 @@ All routes need `Authorization: Bearer <access token>`.
 - The first owner is created when `BOOTSTRAP_OWNER_EMAIL` signs in on an empty team (see `docs/runbooks/supabase-setup.md`).
 - Nobody changes their own role or access. The team always keeps at least one active owner (checked in a transaction under an advisory lock).
 - A deactivated member is locked out on the next request.
+- Several requests of the same person arriving together on their very first login all succeed: the one that loses the race to bind the account looks again and finds it. Another Supabase account with the same e-mail is still refused.
 
 ## Using it in another module
 

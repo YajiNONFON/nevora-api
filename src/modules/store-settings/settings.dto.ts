@@ -52,6 +52,7 @@ export const updateSettingsBody = z
       })
       .partial(),
     confirmWithoutFee: z.boolean(),
+    stockHoldMinutes: z.number().int().min(10).max(120),
     paymentMethods: z.strictObject({ mtn_momo: z.boolean(), moov_money: z.boolean(), cash: z.boolean() }).partial(),
     paymentAccounts: z.strictObject({ mtn_momo: account, moov_money: account }).partial(),
     targetMargin: z.number().int().min(0).max(90),
@@ -66,6 +67,7 @@ export type UpdateSettingsInput = z.infer<typeof updateSettingsBody>;
 const accountView = z.object({ number: z.string(), holder: z.string() });
 
 export const publicStoreSchema = z.object({
+  stockHoldMinutes: z.number(),
   identity: z.object({
     name: z.string(),
     tagline: z.string(),

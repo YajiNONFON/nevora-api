@@ -29,6 +29,8 @@ export interface StoreSettings {
   checkoutModes: Record<CheckoutMode, boolean>;
   pickup: { reservationHours: number; payOnline: boolean; payAtPickup: boolean; depositPercent: number };
   confirmWithoutFee: boolean;
+  /** How long stock stays reserved for an order that is not paid yet, in minutes (10 to 120). */
+  stockHoldMinutes: number;
   paymentMethods: Record<PaymentMethod, boolean>;
   paymentAccounts: Record<MobileMoneyMethod, MobileMoneyAccount>;
   targetMargin: number;
@@ -48,6 +50,7 @@ export interface SettingsPatch {
   checkoutModes?: Partial<StoreSettings["checkoutModes"]>;
   pickup?: Partial<StoreSettings["pickup"]>;
   confirmWithoutFee?: boolean;
+  stockHoldMinutes?: number;
   paymentMethods?: Partial<StoreSettings["paymentMethods"]>;
   paymentAccounts?: { [K in MobileMoneyMethod]?: Partial<MobileMoneyAccount> };
   targetMargin?: number;
@@ -61,6 +64,7 @@ export function applyPatch(current: StoreSettings, patch: SettingsPatch): StoreS
     checkoutModes: { ...current.checkoutModes, ...patch.checkoutModes },
     pickup: { ...current.pickup, ...patch.pickup },
     confirmWithoutFee: patch.confirmWithoutFee ?? current.confirmWithoutFee,
+    stockHoldMinutes: patch.stockHoldMinutes ?? current.stockHoldMinutes,
     paymentMethods: { ...current.paymentMethods, ...patch.paymentMethods },
     paymentAccounts: {
       mtn_momo: { ...current.paymentAccounts.mtn_momo, ...patch.paymentAccounts?.mtn_momo },

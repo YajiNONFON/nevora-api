@@ -121,5 +121,8 @@ describe("updateSettingsBody", () => {
     expect(parse({ pickup: { depositPercent: 12.5 } }).success).toBe(false);
     expect(parse({ pickup: { reservationHours: 0 } }).success).toBe(false);
     expect(parse({ targetMargin: -1 }).success).toBe(false);
+    expect(parse({ stockHoldMinutes: 9 }).success).toBe(false);
+    expect(parse({ stockHoldMinutes: 121 }).success).toBe(false);
+    expect(parse({ stockHoldMinutes: 45 }).success).toBe(true);
   });
 });

@@ -60,6 +60,7 @@ describe("GET /store (public)", () => {
     expect(view.identity.name).toBe("NÉVORA");
     expect(view.regional).toEqual({ timezone: "Africa/Porto-Novo", currency: "XOF", locale: "fr-BJ" });
     expect(view.checkoutModes).toEqual({ prepaid: false, pickup: false, pay_on_delivery: false });
+    expect(view.stockHoldMinutes).toBe(30);
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
   });
 

@@ -9,6 +9,7 @@ The configuration of the one shop. Depends on M01 (who may change it).
 - Checkout journeys (prepaid, pickup, pay on delivery), pickup rules (hold time, when to pay, deposit %), the "confirm without fee" exception.
 - Payment methods (MTN MoMo, Moov Money, cash) and the Mobile Money accounts customers pay to.
 - Target margin.
+- How long stock stays reserved for an unpaid order (`stockHoldMinutes`, 30 by default, 10 to 120). The checkout module uses it to compute the reservation deadline (M04).
 
 Not here: delivery zones, fees, pickup points and couriers. They are M09's. The contract's `ShopSettings` holds all of them because the demo front-ends keep one object; the API splits them by module.
 

@@ -18,6 +18,8 @@ export interface PublicStoreView {
   };
   regional: { timezone: string; currency: "XOF"; locale: "fr-BJ" };
   checkoutModes: { prepaid: boolean; pickup: boolean; pay_on_delivery: boolean };
+  /** Minutes an unpaid order keeps its stock reserved. */
+  stockHoldMinutes: number;
   pickup: { reservationHours: number; payOnline: boolean; payAtPickup: boolean; depositPercent: number };
   paymentMethods: { mtn_momo: boolean; moov_money: boolean; cash: boolean };
 }

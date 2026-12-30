@@ -30,6 +30,7 @@ model StaffUser {
   invitedBy   StaffUser?  @relation("StaffInvitations", fields: [invitedById], references: [id], onDelete: SetNull)
   invited     StaffUser[] @relation("StaffInvitations")
   settingsUpdates StoreSettings[] @relation("StoreSettingsUpdatedBy")
+  stockMovements  StockMovement[] @relation("StockMovementActor")
   lastLoginAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -69,6 +70,8 @@ model StoreSettings {
   pickupPayAtPickup   Boolean  @default(true)
   pickupDepositPercent Int     @default(30)
   confirmWithoutFee   Boolean  @default(false)
+  /// How long stock stays reserved for an unpaid order, in minutes (10 to 120).
+  stockHoldMinutes    Int      @default(30)
 
   // Payment methods and the Mobile Money accounts customers pay to
   methodMtnMomo       Boolean  @default(false)
@@ -162,6 +165,9 @@ model ProductVariant {
   price     Int?
   position  Int      @default(0)
   active    Boolean  @default(true)
+  inventory    InventoryItem?
+  movements    StockMovement[]
+  reservations StockReservation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -180,4 +186,82 @@ model ProductImage {
 
   @@index([productId])
   @@map("product_images")
+}
+
+// M04 Inventory ----------------------------------------------------------------------------------------
+
+enum StockMovementType {
+  entry
+  sale
+  reservation
+  release
+  adjustment
+  return
+  loss
+}
+
+enum ReservationStatus {
+  active
+  released
+  expired
+  converted
+}
+
+/// Stock of one variant. The row appears the first time the variant is stocked or reserved.
+/// available = onHand - reserved. The database refuses negative quantities and reserving more than is on hand.
+model InventoryItem {
+  variantId String         @id @db.Uuid
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  /// Units physically in stock (reserved ones included).
+  onHand    Int            @default(0)
+  /// Units held for orders that are not settled yet.
+  reserved  Int            @default(0)
+  /// Alert when available stock falls to this number or below.
+  threshold Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@map("inventory_items")
+}
+
+/// Every change of stock, never edited or deleted. `delta` changes onHand, `reservedDelta` changes reserved.
+model StockMovement {
+  id            String            @id @default(uuid()) @db.Uuid
+  variantId     String            @db.Uuid
+  variant       ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  type          StockMovementType
+  delta         Int
+  reservedDelta Int
+  onHandAfter   Int
+  reservedAfter Int
+  reason        String            @default("")
+  reservationId String?           @db.Uuid
+  reservation   StockReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  actorId       String?           @db.Uuid
+  actor         StaffUser?        @relation("StockMovementActor", fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime          @default(now())
+
+  @@index([variantId, createdAt])
+  @@map("stock_movements")
+}
+
+/// Units of one variant held for an order (or any other reference) until a deadline.
+model StockReservation {
+  id        String            @id @default(uuid()) @db.Uuid
+  /// What the stock is held for, e.g. an order number. One line per variant for a given reference.
+  reference String
+  variantId String            @db.Uuid
+  variant   ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  quantity  Int
+  status    ReservationStatus @default(active)
+  expiresAt DateTime
+  /// When it was released, expired or turned into a sale.
+  settledAt DateTime?
+  movements StockMovement[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([reference, variantId])
+  @@index([status, expiresAt])
+  @@map("stock_reservations")
 }

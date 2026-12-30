@@ -31,12 +31,14 @@ See `.env.example`. The process refuses to start if a variable is invalid.
 - `docs/architecture/conventions.md`: URLs, responses, errors, pagination, money
 - `docs/architecture/decisions/`: decisions and their reasons
 - `docs/runbooks/supabase-setup.md`: creating the Supabase project and the environment variables
+- `docs/runbooks/scheduled-jobs.md`: the scheduler call that releases expired stock reservations
 - `docs/runbooks/cloudinary-setup.md`: creating the Cloudinary account, environment variables and how photo uploads work
 - `src/modules/identity/README.md`: roles, permissions and team routes
 - `src/modules/store-settings/README.md`: shop identity, regional settings, checkout journeys, payment methods
 - `src/modules/catalog/README.md`: categories, products, variants, photos, publication
+- `src/modules/inventory/README.md`: stock, reservations, movements, alerts
 - `src/contract/`: the data contract shared with the two front-ends
 
 ## Status
 
-M00 to M02 are done. M03 Catalog is in review. Next: M04 Inventory.
+M00 to M03 are done. M04 Inventory is in review. Next: M05 Cart and checkout.
