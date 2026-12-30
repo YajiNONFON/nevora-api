@@ -1,6 +1,7 @@
 import { createApp } from "@/app";
 import { loadEnv } from "@/config/env";
 import { createCatalogModule } from "@/modules/catalog/catalog.module";
+import { createInventoryModule } from "@/modules/inventory/inventory.module";
 import { createStoreSettingsModule } from "@/modules/store-settings/settings.module";
 import { createIdentityModule } from "@/modules/identity/identity.module";
 import { createTokenVerifierFromEnv } from "@/modules/identity/identity.token-verifier";
@@ -13,12 +14,13 @@ const db = createDb(env.DATABASE_URL as string);
 const identity = createIdentityModule({ db, verify: createTokenVerifierFromEnv(env), env, logger });
 const settings = createStoreSettingsModule({ db, identity, logger });
 const catalog = createCatalogModule({ db, identity, env, logger });
+const inventory = createInventoryModule({ db, identity, env, logger });
 
 const app = createApp({
   env,
   logger,
   readiness: [{ name: "database", run: async () => void (await db.$queryRaw`SELECT 1`) }],
-  modules: [identity.router, settings.router, catalog.router],
+  modules: [identity.router, settings.router, catalog.router, inventory.router],
 });
 
 const server = app.listen(env.PORT, () => logger.info({ port: env.PORT, env: env.NODE_ENV }, "nevora-api listening"));

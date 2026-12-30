@@ -47,8 +47,10 @@ export class IdentityService {
 
     const invited = await this.repo.findByEmail(identity.email);
     if (invited) {
+      // Already bound: to this very account (a simultaneous request got there first) or to another one (refused).
+      if (invited.authUserId) return this.boundToThisAccount(identity);
       if (!canAcceptInvitation(invited)) return null;
-      if (!(await this.repo.linkAuthUser(invited.id, identity.userId, now))) return null;
+      if (!(await this.repo.linkAuthUser(invited.id, identity.userId, now))) return this.boundToThisAccount(identity);
       this.options.logger.info({ staffId: invited.id }, "invitation accepted");
       return linkToAccount(invited, identity.userId, now);
     }
@@ -64,11 +66,22 @@ export class IdentityService {
         return tx.create({ authUserId: identity.userId, email: identity.email, name: identity.name ?? nameFromEmail(identity.email), role: "OWNER", lastLoginAt: now });
       });
       if (owner) this.options.logger.warn({ staffId: owner.id }, "first owner created from BOOTSTRAP_OWNER_EMAIL");
-      return owner;
+      // Not created: either this person is not the owner, or a simultaneous request of theirs just created it.
+      return owner ?? (await this.boundToThisAccount(identity));
     } catch (error) {
-      if (isUniqueViolation(error)) return null;
+      if (isUniqueViolation(error)) return this.boundToThisAccount(identity);
       throw error;
     }
+  }
+
+  /**
+   * Two requests of the same person can arrive together on their very first login (a page that loads several things at once).
+   * One of them binds the account; the others must not be told "not on the team": they look again and find it.
+   * Someone else's account (a different Supabase user with the same e-mail) is still refused, because we search by this user id.
+   */
+  private async boundToThisAccount(identity: AccessIdentity): Promise<StaffMember | null> {
+    const member = await this.repo.findByAuthUserId(identity.userId);
+    return member?.active ? member : null;
   }
 
   has(member: StaffMember, permission: Permission): boolean {

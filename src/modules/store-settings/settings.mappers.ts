@@ -11,6 +11,7 @@ export function toPublicView({ settings }: StoredSettings): PublicStoreView {
     identity: { ...settings.identity },
     regional: { timezone: settings.regional.timezone, ...REGIONAL_FIXED },
     checkoutModes: { ...settings.checkoutModes },
+    stockHoldMinutes: settings.stockHoldMinutes,
     pickup: { ...settings.pickup },
     paymentMethods: { ...settings.paymentMethods },
   };

@@ -42,6 +42,8 @@ const schema = z
     /** Needed to sign photo uploads. Set them in Render only, never in the repository. */
     CLOUDINARY_API_KEY: z.string().regex(/^\d{6,20}$/, "Clé d’API Cloudinary attendue (chiffres).").optional(),
     CLOUDINARY_API_SECRET: z.string().min(10).optional(),
+    /** Shared secret the scheduler sends (header X-Cron-Secret) to run timed jobs such as releasing expired stock reservations. */
+    CRON_SECRET: z.string().min(24, "Au moins 24 caractères.").optional(),
     /** The first person who signs in with this e-mail becomes the OWNER, but only while the team is empty. */
     BOOTSTRAP_OWNER_EMAIL: z.email().optional(),
   })
