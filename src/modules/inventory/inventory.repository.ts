@@ -136,6 +136,16 @@ export class InventoryRepository {
     };
   }
 
+  /** Exact units that can still be sold per variant (on hand minus held). Variants without a stock row count as 0. */
+  async availableQuantities(variantIds: string[]): Promise<Map<string, number>> {
+    const rows = await this.db.$queryRaw<{ variantId: string; available: number }[]>`
+      SELECT v."id" AS "variantId", GREATEST(COALESCE(i."onHand" - i."reserved", 0), 0)::int AS "available"
+      FROM "product_variants" v
+      LEFT JOIN "inventory_items" i ON i."variantId" = v."id"
+      WHERE v."id" = ANY(${variantIds}::uuid[])`;
+    return new Map(rows.map((row) => [row.variantId, row.available]));
+  }
+
   async availability(variantIds: string[]): Promise<AvailabilityView[]> {
     const rows = await this.db.$queryRaw<{ variantId: string; available: number }[]>`
       SELECT v."id" AS "variantId", GREATEST(COALESCE(i."onHand" - i."reserved", 0), 0)::int AS "available"

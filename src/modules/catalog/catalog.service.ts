@@ -29,7 +29,7 @@ import type {
 } from "./catalog.dto";
 import { toCategoryView, toPublicCategoryView, toPublicProductView, toStaffProductView } from "./catalog.mappers";
 import { isUniqueViolation, type CatalogRepository } from "./catalog.repository";
-import type { CategoryView, ProductChanges, PublicCategoryView, PublicProductView, StaffProductView } from "./catalog.types";
+import type { CategoryView, ProductChanges, PublicCategoryView, PublicProductView, PurchasableVariant, StaffProductView } from "./catalog.types";
 import type { ProductStatus } from "./domain/catalog.entity";
 
 const STAFF_SORTS = ["createdAt", "updatedAt", "name", "price"] as const;
@@ -142,6 +142,11 @@ export class CatalogService {
       take,
     );
     return { items: items.map(toPublicProductView), meta: pageMeta(query.page, query.limit, total) };
+  }
+
+  /** For checkout and orders: the variants that can be bought now, priced by the server. Unknown or unsellable ids are absent. */
+  async purchasableVariants(variantIds: string[]): Promise<PurchasableVariant[]> {
+    return variantIds.length === 0 ? [] : this.repo.findPurchasable([...new Set(variantIds)]);
   }
 
   async getPublicProduct(slug: string): Promise<PublicProductView> {

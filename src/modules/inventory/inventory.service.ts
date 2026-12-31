@@ -63,6 +63,13 @@ export class InventoryService {
     return this.repo.availability(variantIds);
   }
 
+  /** Exact figures for checkout (the public endpoint caps them). Holds that already expired are not counted as held. */
+  async availableQuantities(variantIds: string[]): Promise<Map<string, number>> {
+    if (variantIds.length === 0) return new Map();
+    await this.expireDue({ variantIds });
+    return this.repo.availableQuantities(variantIds);
+  }
+
   /* Manual changes by the team ---------------------------------------------------------------------- */
 
   async recordMovement(variantId: string, input: MovementInput, actor: StaffMember): Promise<{ item: StockItemView; movementType: string; delta: number }> {

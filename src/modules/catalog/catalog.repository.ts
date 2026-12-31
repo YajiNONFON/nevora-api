@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { Db } from "@/shared/db/prisma";
 import { isUniqueViolation } from "@/modules/identity/identity.repository";
 import type { Category, Product, ProductStatus } from "./domain/catalog.entity";
-import type { ProductChanges } from "./catalog.types";
+import type { ProductChanges, PurchasableVariant } from "./catalog.types";
 
 const productInclude = {
   category: true,
@@ -77,6 +77,25 @@ const where = (filter: ProductFilter): Prisma.ProductWhereInput => ({
 /** Persistence only. Which changes are allowed is decided by the domain rules, in the service. */
 export class CatalogRepository {
   constructor(private readonly db: Db) {}
+
+  /** Variants a customer can buy right now: active variant of an active product in an active category. Others are left out. */
+  async findPurchasable(variantIds: string[]): Promise<PurchasableVariant[]> {
+    const rows = await this.db.productVariant.findMany({
+      where: { id: { in: variantIds }, active: true, product: { status: "active", category: { active: true } } },
+      include: { product: { include: { images: { orderBy: { position: "asc" }, take: 1 } } } },
+    });
+    return rows.map((row) => ({
+      variantId: row.id,
+      productId: row.productId,
+      slug: row.product.slug,
+      productName: row.product.name,
+      variantLabel: row.label,
+      sku: row.sku,
+      imageUrl: row.product.images[0]?.url ?? null,
+      unitPrice: row.price ?? row.product.price,
+      compareAtPrice: row.price === null ? row.product.compareAtPrice : null,
+    }));
+  }
 
   /* Categories */
 

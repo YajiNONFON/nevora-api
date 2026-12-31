@@ -9,8 +9,8 @@ Modules are built one after the other. A module starts only when the ones it dep
 | M01 | Identity and access: Supabase JWT, roles, permissions | M00 | done |
 | M02 | Store settings: identity, regional, journeys, payment methods and accounts | M01 | done |
 | M03 | Catalog: categories, products, variants, photos, publication | M02 | done |
-| M04 | Inventory: stock, reservations, movements, alerts | M02, M03 | in review |
-| M05 | Cart and checkout | M02 to M04 | |
+| M04 | Inventory: stock, reservations, movements, alerts | M02, M03 | done |
+| M05 | Cart and checkout | M02 to M04 | in review |
 | M06 | Customers | M01, M02 | |
 | M07 | Orders | M02 to M06 | |
 | M08 | Payments | M07 | |
