@@ -12,6 +12,20 @@ export interface CatalogDeps {
   logger: Logger;
 }
 
+/** What checkout needs to price and show one line. `unitPrice` is the variant price, or the product price when the variant has none. */
+export interface PurchasableVariant {
+  variantId: string;
+  productId: string;
+  slug: string;
+  productName: string;
+  variantLabel: string;
+  sku: string;
+  imageUrl: string | null;
+  unitPrice: number;
+  /** Price before a discount. Only given when the variant sells at the product price. */
+  compareAtPrice: number | null;
+}
+
 export interface CategoryView {
   id: string;
   slug: string;
