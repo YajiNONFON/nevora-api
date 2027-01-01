@@ -38,8 +38,9 @@ See `.env.example`. The process refuses to start if a variable is invalid.
 - `src/modules/catalog/README.md`: categories, products, variants, photos, publication
 - `src/modules/inventory/README.md`: stock, reservations, movements, alerts
 - `src/modules/cart-checkout/README.md`: cart validation and server-side pricing
+- `src/modules/customers/README.md`: customer profiles, addresses, guests and claiming
 - `src/contract/`: the data contract shared with the two front-ends
 
 ## Status
 
-M00 to M04 are done. M05 Cart and checkout is in review. Next: M06 Customers.
+M00 to M05 are done. M06 Customers is in review. Next: M07 Orders.

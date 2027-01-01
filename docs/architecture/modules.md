@@ -10,8 +10,8 @@ Modules are built one after the other. A module starts only when the ones it dep
 | M02 | Store settings: identity, regional, journeys, payment methods and accounts | M01 | done |
 | M03 | Catalog: categories, products, variants, photos, publication | M02 | done |
 | M04 | Inventory: stock, reservations, movements, alerts | M02, M03 | done |
-| M05 | Cart and checkout | M02 to M04 | in review |
-| M06 | Customers | M01, M02 | |
+| M05 | Cart and checkout | M02 to M04 | done |
+| M06 | Customers | M01, M02 | in review |
 | M07 | Orders | M02 to M06 | |
 | M08 | Payments | M07 | |
 | M09 | Delivery and pickup | M07, M08 | |
