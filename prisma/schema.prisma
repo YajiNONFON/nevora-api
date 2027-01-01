@@ -265,3 +265,54 @@ model StockReservation {
   @@index([status, expiresAt])
   @@map("stock_reservations")
 }
+
+// M06 Customers ----------------------------------------------------------------------------------------
+
+/// A person who buys: someone with an account (authUserId set) or a guest known only from an order.
+model Customer {
+  id           String            @id @default(uuid()) @db.Uuid
+  /// Supabase Auth user id. Empty for a guest.
+  authUserId   String?           @unique @db.Uuid
+  /// Lower-cased. For an account it is the verified sign-in address.
+  email        String?
+  /// Normalised with the country code, e.g. +22901020304.
+  phone        String?
+  fullName     String
+  /// Set when a guest profile was claimed by an account: history then follows the account.
+  mergedIntoId String?           @db.Uuid
+  mergedInto   Customer?         @relation("CustomerMerge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedFrom   Customer[]        @relation("CustomerMerge")
+  /// Set when the person asked for their data to be erased. The row stays so past orders keep a reference.
+  anonymizedAt DateTime?
+  addresses    CustomerAddress[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([email])
+  @@index([phone])
+  @@index([mergedIntoId])
+  @@map("customers")
+}
+
+model CustomerAddress {
+  id            String   @id @default(uuid()) @db.Uuid
+  customerId    String   @db.Uuid
+  customer      Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  /// "Maison", "Bureau"…
+  label         String   @default("")
+  recipientName String
+  phone         String
+  /// Commune or town.
+  city          String
+  neighborhood  String   @default("")
+  /// Street, house, how to find the door.
+  details       String
+  /// A well-known place nearby: the usual way to find an address in Benin.
+  landmark      String   @default("")
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([customerId])
+  @@map("customer_addresses")
+}

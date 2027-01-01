@@ -40,7 +40,7 @@ describe("permissions", () => {
   });
 
   it("lets the manager run the shop but not the team", () => {
-    for (const permission of ["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "catalog:edit", "settings:edit"] as const) expect(can("MANAGER", permission)).toBe(true);
+    for (const permission of ["orders:view", "payments:confirm", "stock:edit", "pricing:edit", "catalog:edit", "customers:view", "settings:edit"] as const) expect(can("MANAGER", permission)).toBe(true);
   });
 
   it("keeps the Mobile Money receiving numbers for the owner only", () => {

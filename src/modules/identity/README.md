@@ -51,7 +51,7 @@ All routes need `Authorization: Bearer <access token>`.
 ## Rules
 
 - The token proves identity only. Permissions come from `staff_users`, never from token claims.
-- Roles: OWNER (everything), MANAGER (orders, payments, stock, prices, shop settings but not the Mobile Money receiving numbers or the team), PREPARER (orders, read only).
+- Roles: OWNER (everything), MANAGER (orders, payments, stock, prices, catalogue, customers, shop settings but not the Mobile Money receiving numbers or the team), PREPARER (orders, read only).
 - An invitation is matched by e-mail the first time that person signs in; after that it is bound to their Supabase user id and cannot be taken over by another account.
 - The first owner is created when `BOOTSTRAP_OWNER_EMAIL` signs in on an empty team (see `docs/runbooks/supabase-setup.md`).
 - Nobody changes their own role or access. The team always keeps at least one active owner (checked in a transaction under an advisory lock).
